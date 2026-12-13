@@ -2,7 +2,6 @@
 // BLAKE2b follows RFC 7693; Bloom LCG follows Marin e19b2990 bloom.rs (MIT).
 // Copyright (c) 2023-2025 Kenan Hanke; 2023-2025 Zachary Dremann;
 // 2023 Rory McNamara; 2024 Dan Lenski. MIT license reproduced in NOTICE.md.
-#include <stdint.h>
 #ifndef __CUDACC__
 #define __device__
 #define __forceinline__ inline
