@@ -7,11 +7,11 @@
 | L0/L1 来源构造 | 复用 NeMo Reader、多输入 Modify、Score、Writer；来源适配由版本化配方指定 | 保留来源专用字段/过滤/正文与例外；不因域标签统一套数学或代码门槛 |
 | L1 源内 Exact | 原生 GPU MD5、完整源内范围、明确代表顺序 | 不强制 XXH3 充当原生去重键；XXH3 仍是现有来源内容追踪身份 |
 | 全局 Exact/Fuzzy | 全域 Exact 后原生字符24-gram、260签名、20×13 bands、seed42；原生 CC keep-one | 已获确认的方法变更；不再运行 CPU5-gram/containment 核验。来源优先级及16个 fuzzy 保留例外继续执行 |
-| GPU Decontam | 自定义薄 CUDA Stage/内核 + 原生 NeMo IO/聚合；CPU oracle 显式保留 | 固定 e19b2990 的特征、Bloom、DF、短文/fallback/因果命中语义；CUDA尚需真实设备/集成证据 |
+| GPU Decontam | 自定义薄 CUDA Stage/内核 + 原生 NeMo IO/聚合；CPU oracle 显式保留 | 固定 e19b2990 的特征、Bloom、DF、短文/fallback/因果命中语义；H100合成组件及NeMo集成已通过，真实来源/生产L2及规模另验 |
 | 六域配方 | 已有解析、继承、路由、DAG、环境和追踪接口 | 继承/接线不证明每个真实来源已验证；逐源证据独立登记 |
 | 标签/发布 | 项目逐文件标签、完整保留/排除/lineage、层级门槛 | 项目要求，不冒充 Marin 原生数据格式 |
 
-主机 C++ 向量对照已覆盖实际 CUDA 源码的哈希、Bloom和特征/因果规则，但不是 NVRTC/cuDF/真实 NeMo GPU 验收。完整 L2、TB 吞吐和新镜像分别等待实际证据。下面保留旧发布记录，所有“通过”仅适用于各自版本/测试范围。
+2026-12-13，代码 `a443940` 在真实 H100 上通过8项主测试和62项补充检查，覆盖 NVRTC/cuDF、原生去重、默认及边界DF和NeMo去污Stage；[运行记录与限制](GPU_DECONTAMINATION.md#gpu-acceptance-20261213)。主机 C++ 向量对照保留为辅助证据。完整 L0→L2 CLI、生产L2、TB吞吐和新锁镜像仍等待独立证据。下面保留旧发布记录，所有“通过”仅适用于各自版本/测试范围。
 
 <details>
 <summary>历史版本记录（不代表当前默认政策或验收）</summary>

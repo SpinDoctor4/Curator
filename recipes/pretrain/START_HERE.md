@@ -28,7 +28,7 @@ Infra 支撑各阶段的工程执行；业务步骤由 orchestration 编排，�
 
 ## 用已有环境执行五步
 
-1. 按[统一环境指南](ENVIRONMENT.md)使用同一 fork 的 Linux 环境和冻结锁；完整去重选择 cuda13，CPU去污保留cpu_reference。不安装Jupyter、不追加all/vLLM。先检查 environment-report，再按实际停止点 preflight；新CUDA后端未验收部分见[GPU去污说明](GPU_DECONTAMINATION.md)。
+1. 按[统一环境指南](ENVIRONMENT.md)使用同一 fork 的 Linux 环境和冻结锁；完整去重选择 cuda13，CPU去污保留cpu_reference。不安装Jupyter、不追加all/vLLM。先检查 environment-report，再按实际停止点 preflight；CUDA后端已有H100合成集成证据，运行范围及剩余门槛见[GPU去污说明](GPU_DECONTAMINATION.md)。
 2. 将 [configs/main.json](configs/main.json) 复制到仓库外，如 `/absolute/path/my-run.json`。填写 `tracking_root` 和每个来源的 `source_id/revision/files/text_field/id_field/language/data_types/processing_profile`；定义与例子见[参数说明](PARAMETERS.md#配置选择与来源差异)。`files` 使用实际上游原文件路径，不能照抄占位路径；只封存时不要求这些文件已经是 Parquet。
 3. 查看[四阶段参数文件及定义](PARAMETERS.md#每个阶段从哪个文件开始)，按需复制到仓库外并在stage_parameters选择。每阶段参数都须审查；来源差异用profile/reader覆盖，不能在算法中按路径特判。选择版本化处理政策。首次接入使用默认具名 profile（当前名称 marin_default@3，算法已为 NeMo 原生；名称保留来源配置兼容）；它不会自动启用下面的启发式过滤。需要额外规则时，在 `extensions.rules` 选择已登记组件，并明确适用语种和类型。
 4. 先查参数与真实输入，再运行：

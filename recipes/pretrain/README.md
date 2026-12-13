@@ -41,9 +41,9 @@
 | 范围 | 当前证据 |
 | --- | --- |
 | NeMo 原生修复＋六 Domain 接线 | 共享原生 Workflow/Stage、配方继承/步骤调用、比较计划与层级约束已实现；本地16项检查通过，含真实 L0/L1/域视图发布、逐文件标签、错误路由和伪造L2拒绝。它们不代替 Linux/Ray/GPU。 |
-| CUDA 语义内核 | 主机执行实际CUDA源码：212个哈希向量、1025组Bloom探针、510条文档、3991个特征和1530个因果匹配案例通过；真实NVRTC/cuDF/NeMo GPU仍待验收。 |
+| CUDA 内核与真实 NeMo GPU 集成 | 2026-12-13，代码 `a443940` 在 Crater H100 上通过8项主测试和62项补充检查，包含原生 MD5/MinHash/LSH/CC、GPU Bloom/DF/去污及追踪输出。范围和运行身份见 [GPU 验收记录](GPU_DECONTAMINATION.md#gpu-acceptance-20261213)。 |
 | 环境、打包和文档 | 新锁217包解析/复核；wheel包含六域资源与CUDA文件，脱离checkout可读取配置；803个本地链接/锚点通过；pre-commit通过。新镜像安装/发布另验。 |
-| 整体完成条件 | 两项同时以真实NeMo/GPU端到端L0→L2验收。Crater本次上传与提交遇到网络/TLS超时，未创建验收作业；未发布生产L2，不能标为整体全部验收。 |
+| 整体完成条件 | 合成 GPU 组件与 NeMo 集成已通过；完整 L0→L2 CLI、真实来源/Pool/Eval、生产规模和新锁镜像仍分别验收。本次未发布生产L2，不能标为整体全部验收。 |
 
 
 ## 开始前：管线、运行条件与执行边界
@@ -79,7 +79,7 @@ Megatron-LM 训练读取边界可能需要 `.bin/.idx`；正式数据版本仍�
 | 封存原始 L0 | `run --until ingest` | 只封存原始文件和来源，不进行 normalize；仍要求已准备好的同一 fork Linux 环境 |
 | 接入已下载的 L0 原件 | `import-l0 --config ... --source-id ... --download-plan ... --object-root ...` | 按明确根、固定 plan、实际回执和 SHA 封存零复制引用；支持完整 plan 或显式冻结子集，原件继续保留原格式 |
 | 验证复用、恢复与状态 | `--cache-mode verified/refresh/off`、`status`、`cache-explain`、`run-update` | L0–L2 的参数/导入闭包、完整分片回执恢复和来源更新已接线；不能因质量配置变化清空全部上游；无 stale owner 自动抢占 |
-| 正式接入 Parquet、归一化 | `run --until normalize`；NeMo `Pipeline`、`FilePartitioningStage`、`BaseFileReader` 扩展及 `ParquetReaderStage` | 已通过真实 Linux/NeMo/Xenna 合成 CPU 接入；覆盖 Code 的源内 exact 例外及独立 QA 契约样例。默认 GPU exact 与真实来源仍待验收 |
+| 正式接入 Parquet、归一化 | `run --until normalize`；NeMo `Pipeline`、`FilePartitioningStage`、`BaseFileReader` 扩展及 `ParquetReaderStage` | 已通过真实 Linux/NeMo/Xenna 合成 CPU 接入；覆盖 Code 的源内 exact 例外及独立 QA 契约样例。原生 GPU Exact 组件已通过，默认 Normalize CLI 与真实来源仍须分别验收 |
 | 正式清洗、标记非空、保留/拒绝及合流 | `run --until clean`；NeMo `Modify`、`Score`、`Filter`、`ParquetWriter` | 合成 CPU 多文件/空分片、来源 payload 和清洗前 DF 祖先验证已通过；输出仍为 L1，不作为训练 Pool |
 | 声明式启发式过滤 | `extensions.rules=nemo_heuristic_rules@1`；复用 NeMo WordCount/Numbers/NonAlphaNumeric/RepeatedLines/RepeatedParagraphs | 可按语种和类型选择；完整规则分数及失败原因保留，不默认对所有数据启用；Linux/Ray 集成待验证 |
 | 运行前检查 | `preflight --config ... --until clean`，跨平台仅检查文件可加 `--static-only` | 不启动任务；检查真实 Parquet、正文列、上限、政策/范围及可发现依赖，不代替运行验收 |

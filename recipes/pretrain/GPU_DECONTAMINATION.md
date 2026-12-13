@@ -2,7 +2,27 @@
 
 本模块属于 L1→L2 的去污步骤。**NeMo 原生 Dedup 与 Marin 等价 Decontam 是两项不同政策。** Exact 使用原生 MD5；Fuzzy 使用原生 GPU MinHash/LSH/CC。去污固定参考 Marin `e19b29901a8da95c5898d38973448ecf61509fa2`，不因此改变特征或阈值。
 
-当前状态：GPU 模块和主线接线已实现，默认 `backend=cpu` 保留现有路线。相同 CUDA 源码的主机 C++ 对照已覆盖哈希、Bloom 探针、Unicode 特征及判定构造案例；这不是 NVRTC、真实 GPU、cuDF、NeMo 集成或生产 L2 验收。取得后续证据之前，不把 CUDA 后端标为生产已验收。
+当前状态：GPU 模块和主线接线已实现，默认 `backend=cpu` 保留现有路线。代码 `a443940` 已通过真实 H100/NVRTC/cuDF/NeMo 合成集成验收，具体范围见下方记录；生产 L2、完整 CLI 和规模仍需独立证据。主机 C++ 对照继续作为辅助检查。
+
+<a id="gpu-acceptance-20261213"></a>
+
+## 2026-12-13 合成 GPU 验收
+
+[修复 PR #14](https://github.com/neuralands/Curator/pull/14) 的代码提交 `a443940331d477209cc88eedc20f3c9cd8738363`，在 Crater 作业 `sg-yibo-xu-261213-4f886` 正常退出，8项主测试和62项补充检查全部通过。实际设备为单张 NVIDIA H100 80GB HBM3；复用管理员镜像 `harbor.harbor-system.svc.cluster.local/user-crater-admin/curator-pretrain-l012-eef7e0d:cuda13-eef7e0d`，NeMo 和 recipe 的导入路径核对到同一冻结 checkout，没有安装新依赖。
+
+| 检查 | 实际范围 |
+| --- | --- |
+| CUDA 特征与判定 | 185条文档在两种Arrow布局共370次输入、每种布局3586个特征、555次因果判定、185条逐记录self-match；包括 Unicode、切片、跨块与空输入 |
+| Bloom 兼容 | 与 native dupekit 的序列化字节和1028个探针一致；另验证默认5000万容量、假阳性率 `1e-9` 的 Bloom及超过有符号32位范围的位索引 |
+| DF 与 NeMo 执行 | 默认语义阈值下3来源/87条记录；抽样边界配置下3来源/33条记录；每组运行7个真实 Stage及两次原生 GPU shuffle，对比分母、drop集和最终判定 |
+| 原生去重与追踪 | 4条合成记录实际运行 MD5、GPU MinHash/LSH/CC和keep-one；验证范围读取、来源代表优先级、Fuzzy保留例外及稳定记录ID |
+| 补充边界 | 62项检查覆盖0.5阈值、重复命中、短文/fallback、DF删除、Bloom假阳性、48组随机部分命中以及真实Stage的保留/排除与kernel身份 |
+
+实际运行版本包括 Python3.12.16、CuPy14.2.0、RAPIDS26.6.0、Ray2.55.1及PyArrow23.0.1。此结果只证明该已安装环境中的受测代码，不证明新锁的RAPIDS26.8镜像已构建或安装通过。完整报告、测试和缓存位于仓库外的个人持久化目录。
+
+验收中修复了 NVRTC 不需要的主机头文件依赖、NeMo 必填 `dataset_name`/框架管理的 `task_id` 契约，以及 cuDF 范围读取的 `nrows` 参数；未改变去污算法或政策阈值。GPU 路线未回落到 CPU 计算。
+
+这不是完整生产 L0→L2 CLI、真实 Eval 联合清单、所有来源、TB规模、多节点或安装后wheel执行的验收；不授予任何生产数据L2资格。默认后端仍由配置显式选择，真实性能对比另测。
 
 ## 入口和复用边界
 
