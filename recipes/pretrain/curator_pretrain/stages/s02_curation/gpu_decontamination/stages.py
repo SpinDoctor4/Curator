@@ -137,7 +137,6 @@ class GPUDecontaminationStage(ProcessingStage[DocumentBatch, DocumentBatch]):
         return DocumentBatch(
             data=table,
             dataset_name=batch.dataset_name,
-            task_id=batch.task_id,
             _metadata={**batch._metadata, "gpu_decontamination_kernel": self.kernel_identity},
             _stage_perf=batch._stage_perf,
         )
@@ -268,6 +267,8 @@ class GPUBloomBuildStage(ProcessingStage[FileGroupTask, FileGroupTask]):
             raise ContractError(msg)
         path = Path(self.output_path)
         ParquetWriter(path=str(path.parent)).write_data(
-            DocumentBatch(data=pa.table({"payload": [bloom.to_bytes()]})), str(path)
+            DocumentBatch(dataset_name=task.dataset_name, data=pa.table({"payload": [bloom.to_bytes()]})), str(path)
         )
-        return FileGroupTask(data=[str(path)], _metadata={**task._metadata, "features": features})
+        return FileGroupTask(
+            dataset_name=task.dataset_name, data=[str(path)], _metadata={**task._metadata, "features": features}
+        )
