@@ -223,7 +223,11 @@ class DFThresholdStage(ProcessingStage[FileGroupTask, FileGroupTask]):
             data = [str(contribution)]
         evidence = folder / "df-evidence.parquet"
         frame.to_parquet(evidence, index=False)
-        return FileGroupTask(data=data, _metadata={"local_files": local_files, "evidence": [str(evidence)]})
+        return FileGroupTask(
+            dataset_name=task.dataset_name,
+            data=data,
+            _metadata={"local_files": local_files, "evidence": [str(evidence)]},
+        )
 
 
 def build_df(  # noqa: C901
@@ -251,7 +255,7 @@ def build_df(  # noqa: C901
                     "normalized_artifact_id": ref.artifact_id,
                     "sha256": file_sha256(path),
                 }
-                tasks.append(FileGroupTask(data=[str(path)], _metadata=meta))
+                tasks.append(FileGroupTask(dataset_name=source, data=[str(path)], _metadata=meta))
                 ranges.append({**meta, "path": str(path)})
             ordinal += count
             if ordinal == limit:

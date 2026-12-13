@@ -29,7 +29,7 @@ def read_mapped(stage: DeduplicationIO, task: FileGroupTask) -> cudf.DataFrame:
         verified.add(key)
         stage._verified_occurrence_maps = verified
     frame = stage.read_parquet(
-        task.data, assign_id=False, columns=["trace_record_id", "text"], skip_rows=spec["start"], num_rows=spec["rows"]
+        task.data, assign_id=False, columns=["trace_record_id", "text"], skip_rows=spec["start"], nrows=spec["rows"]
     )
     mapping = stage.read_parquet(spec["path"], assign_id=False)
     if len(frame) != spec["rows"] or len(mapping) != len(frame) or frame["trace_record_id"].nunique() != len(frame):
