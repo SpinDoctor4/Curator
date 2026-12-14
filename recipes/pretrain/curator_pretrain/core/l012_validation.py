@@ -27,11 +27,16 @@ STABLE_FIELDS = (
 )
 
 
-def channel_rows(snapshot: Snapshot, folder: Path, channel: str = "data") -> Iterator[dict]:
+def channel_rows(
+    snapshot: Snapshot, folder: Path, channel: str = "data", *, columns: frozenset[str] | None = None
+) -> Iterator[dict]:
     for path in sorted((folder / channel).glob("*.parquet")):
         with pq.ParquetFile(path) as parquet:
+            selected = (
+                [name for name in parquet.schema_arrow.names if name in columns] if columns is not None else None
+            )
             for batch in parquet.iter_batches(
-                batch_size=io_parameters(snapshot)["parquet_batch_rows"], use_threads=False
+                columns=selected, batch_size=io_parameters(snapshot)["parquet_batch_rows"], use_threads=False
             ):
                 yield from batch.to_pylist()
 
@@ -179,12 +184,13 @@ def _selection(  # noqa: PLR0913
 
 def _lineage(snapshot: Snapshot, index: EvidenceIndex) -> None:
     parents = {ref.artifact_id: ref for ref in snapshot.application.inputs}
+    identity_columns = frozenset({"trace_record_id", "trace_source_snapshot_id"})
     for channel in ("data", "rejected", "errors", "decisions"):
         index.add(
             "emitted",
             (
                 (channel + "\0" + row["trace_record_id"], row["trace_source_snapshot_id"], None)
-                for row in channel_rows(snapshot, snapshot.work, channel)
+                for row in channel_rows(snapshot, snapshot.work, channel, columns=identity_columns)
             ),
         )
     parent_metadata = {}
@@ -205,7 +211,7 @@ def _lineage(snapshot: Snapshot, index: EvidenceIndex) -> None:
                     "parent:" + parent.artifact_id,
                     (
                         (row["trace_record_id"], row["trace_source_snapshot_id"], None)
-                        for row in snapshot.store.iter_rows(parent)
+                        for row in snapshot.store.iter_rows(parent, columns=sorted(identity_columns))
                     ),
                 )
             parent_metadata[parent.artifact_id] = manifest["metadata"]
